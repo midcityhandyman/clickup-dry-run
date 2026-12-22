@@ -132,6 +132,10 @@ def parse_automation(raw: Any, index: int) -> Automation:
     if match not in ("all", "any"):
         raise ConfigError(f"{where}: 'match' must be all or any")
 
+    enabled = raw.get("enabled", True)
+    if not isinstance(enabled, bool):
+        raise ConfigError(f"{where}: 'enabled' must be true or false")
+
     return Automation(
         id=auto_id,
         name=str(raw.get("name") or auto_id),
@@ -139,7 +143,7 @@ def parse_automation(raw: Any, index: int) -> Automation:
         conditions=[dict(c) for c in conditions],
         actions=[dict(a) for a in actions],
         match=match,
-        enabled=bool(raw.get("enabled", True)),
+        enabled=enabled,
     )
 
 
@@ -167,6 +171,9 @@ def load_automations(path: str | Path) -> list[Automation]:
 def normalise_task(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict) or not raw.get("id"):
         raise ConfigError("every task in the export needs an 'id'")
+    for key in ("assignees", "tags"):
+        if not isinstance(raw.get(key) or [], list):
+            raise ConfigError(f"task {raw['id']}: {key} must be a list")
     return {
         "id": str(raw["id"]),
         "name": raw.get("name", ""),
